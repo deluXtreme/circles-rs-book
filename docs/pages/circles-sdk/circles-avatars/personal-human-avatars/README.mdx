@@ -1,0 +1,12 @@
+# Personal / Human Avatars
+
+Personal avatars mint 1 CRC/hour and anchor all Circles value. In Rust, you can query their profiles, balances, trust edges, and events; pathfinding can prepare flows between avatars. All write actions (invites, trust changes, transfers, wrapping) remain runner-dependent.
+
+Read-only ideas:
+- Look up profile data via `circles_query` (see profile examples).
+- Fetch balances and trust relations for a given avatar.
+- Use pathfinding to prep flows to another avatar (contract params ready).
+- Decode avatar-related events (registrations, trust updates, transfers).
+
+Runner-required (deferred):
+- Invites/acceptances, personal token minting, trust updates, transfers, wrapping/unwrapping.
