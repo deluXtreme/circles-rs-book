@@ -234,4 +234,10 @@ export default defineConfig({
       label: "circles-rs",
     },
   ],
+  topNav: [
+    {
+      link: "https://docs.rs/circles-sdk/0.1.0/circles_sdk/",
+      text: "Rustdocs",
+    },
+  ],
 });
