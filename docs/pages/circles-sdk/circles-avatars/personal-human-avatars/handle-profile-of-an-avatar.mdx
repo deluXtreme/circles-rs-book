@@ -1,6 +1,9 @@
 # Fetching Profile of a Human Avatar
 
-Read-only profile lookup using `circles_query`.
+Profile reads work without a runner. Human avatars also expose write helpers for
+`update_profile`, `update_profile_metadata`, and `register_short_name`.
+
+Read example using `circles_query`:
 
 ```rust
 use circles_rpc::QueryMethods;
@@ -43,4 +46,5 @@ async fn main() -> anyhow::Result<()> {
 }
 ```
 
-> Profile updates are runner-dependent and will be added once write support is available.
+For writes, prefer the typed `HumanAvatar` methods so the profile is pinned and
+the metadata digest update is submitted in the expected order.

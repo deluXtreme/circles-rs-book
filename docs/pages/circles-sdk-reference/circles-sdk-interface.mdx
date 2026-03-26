@@ -1,10 +1,28 @@
 # Circles SDK Interface (Rust)
 
-Entry points and core types that mirror the TS SDK but in Rust:
+Main entry points and core types:
 
-- `circles_rpc::RpcClient`: HTTP/WS (feature) client built on Alloy providers.
-- Method namespaces (construct with `RpcClient`): `QueryMethods`, `BalanceMethods`, `EventsMethods`, `PathfinderMethods`, `AvatarMethods`, `GroupMethods`, `TokenMethods`, `TrustMethods`, etc.
-- Types: `Address`, `U256`, `AvatarInfo`, `Profile`, `TrustRelation`, `TokenBalance`, `CirclesEvent`, `CirclesEventType`, `FindPathParams`, `FlowMatrix`, `QueryParams`, `FilterPredicate`, `PagedResult`.
-- Traits (for future writes): `ContractRunner`, `BatchRun`, `RunnerConfig`.
+- `circles_sdk::Sdk`: high-level orchestrator for RPC, profiles, pathfinding,
+  transfer planning, registration, and optional write execution.
+- `circles_sdk::Avatar`: runtime enum that resolves into `HumanAvatar`,
+  `OrganisationAvatar`, or `BaseGroupAvatar`.
+- `circles_sdk::ContractRunner`: execution boundary for write-capable methods.
+- `circles_sdk::EoaContractRunner`: built-in native EOA runner.
+- `circles_sdk::SafeContractRunner`: built-in native runner for existing
+  single-owner Safes.
+- `circles_sdk::SafeExecutionBuilder`: canonical Safe payload/hash preparation
+  for external signing or browser-hosted execution.
+- `circles_sdk::PreparedTransaction`, `PreparedSafeExecution`, and
+  `SubmittedTx`: handoff/result types for runner-backed flows.
 
-The runner traits exist but are not wired yet; all examples are read-only for now.
+Lower-level primitives remain available directly:
+
+- `circles_rpc::CirclesRpc`: HTTP/WS RPC client built on Alloy providers.
+- RPC method namespaces: query, balance, events, pathfinder, avatar, group,
+  token, invitation, trust, search, transaction history, and health.
+- Shared types: `Address`, `U256`, `Profile`, `AvatarInfo`, `TrustRelation`,
+  `TokenBalanceResponse`, `CirclesEvent`, `FindPathParams`, `FlowMatrix`,
+  `QueryParams`, `FilterPredicate`, `PagedResult`, `SortOrder`.
+
+Write-capable helpers return `SdkError::MissingRunner` if you construct the SDK
+without a runner. Read-only helpers continue to work with `Sdk::new(config, None)`.

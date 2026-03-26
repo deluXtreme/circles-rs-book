@@ -1,6 +1,9 @@
 # Pathfinder
 
-Pathfinding is available in the Rust SDK today (read-only). Compute flow matrices and contract params; execution is runner-dependent.
+Pathfinding is available in two forms:
+
+- low-level flow-matrix preparation via `circles-pathfinder`
+- high-level transfer planning/execution via `circles-sdk`
 
 ## Local pathfinding (crate)
 
@@ -20,6 +23,7 @@ async fn main() -> anyhow::Result<()> {
         exclude_from_tokens: None,
         exclude_to_tokens: None,
         simulated_balances: None,
+        simulated_trusts: None,
         max_transfers: Some(6),
     };
 
@@ -27,8 +31,8 @@ async fn main() -> anyhow::Result<()> {
     let (vertices, edges, streams, coordinates) = flow.into_contract_params();
     println!("vertices: {}, edges: {}", vertices.len(), edges.len());
 
-    // Runner-dependent: submit to contracts when runner is available.
-    // runner.transfer_flow(vertices, edges, streams, coordinates).await?;
+    // At this level you own submission of the final contract call.
+    // For the higher-level SDK flow, prefer `plan_transfer` / `transfer`.
     Ok(())
 }
 ```
@@ -56,6 +60,7 @@ async fn main() -> anyhow::Result<()> {
         exclude_from_tokens: None,
         exclude_to_tokens: None,
         simulated_balances: None,
+        simulated_trusts: None,
         max_transfers: Some(6),
     };
 
@@ -74,11 +79,15 @@ Use `find_max_flow` to get the ceiling when you don’t know the target amount.
 - `from_tokens` / `to_tokens`: pin allowed token owners at ends.
 - `exclude_from_tokens` / `exclude_to_tokens`: ban specific token owners.
 - `simulated_balances`: preview flows with hypothetical balances.
+- `simulated_trusts`: preview flows with hypothetical trust edges.
 - `max_transfers`: hop cap; lower = faster but may reduce flow.
 
 ## From path to execution
 - `prepare_flow_for_contract` returns contract-ready `(vertices, edges, streams, coordinates)`.
-- Hold params until runner exists; then call Hub transfer (operateFlowMatrix equivalent).
+- `HumanAvatar::plan_transfer`, `OrganisationAvatar::plan_transfer`, and
+  `BaseGroupAvatar::plan_transfer` wrap the same lower-level machinery and
+  return `PreparedTransaction` values ready for a runner.
+- Use `direct_transfer` when you already know the token and do not need pathfinding.
 
 ## Tips
 - If `max_flow` is 0, check mutual trust or unwrap static/demurraged balances.

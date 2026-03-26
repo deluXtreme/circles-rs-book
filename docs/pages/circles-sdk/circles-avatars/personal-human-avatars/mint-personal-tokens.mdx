@@ -1,38 +1,37 @@
 # Mint Personal Tokens
 
-Personal minting is encoded in the Hub (1 CRC/hour with demurrage). Initiating mint is a write flow; Rust runner not available yet.
+Personal minting is encoded in the Hub (1 CRC/hour with demurrage). The Rust
+SDK now exposes it directly on `HumanAvatar`.
 
-For now (read-only):
-- Query balances to observe minted amounts and demurrage effects.
-- Inspect mint-related events.
+Available helpers:
 
-Write flow (coming with runner):
-- Call mint function via runner for the personal avatar.
+- `personal_mint()` to submit the mint transaction
+- `stop_mint()` when you need to halt minting
+- regular balance/event helpers for inspection before or after submission
 
-Example: check mint-related events (HTTP)
+Example: submit a personal mint
 
 ```rust
-use circles_rpc::{EventsMethods, RpcClient};
-use reqwest::Url;
+use std::sync::Arc;
+
+use alloy_primitives::address;
+use circles_sdk::{Avatar, EoaContractRunner, Sdk, config};
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let client = RpcClient::http(Url::parse("https://rpc.aboutcircles.com/")?);
-    let events = EventsMethods::new(client);
-
-    let parsed = events
-        .circles_events(None, /* from_block */ 0, /* to_block */ None, None)
-        .await?;
-
-    for evt in parsed.iter().filter(|e| {
-        matches!(
-            e.event_type,
-            circles_types::CirclesEventType::CrcV2MintPersonalToken
-                | circles_types::CirclesEventType::CrcV2Wrap
-                | circles_types::CirclesEventType::CrcV2Unwrap
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let runner = Arc::new(
+        EoaContractRunner::connect(
+            "https://rpc.aboutcircles.com/",
+            "0xYOUR_PRIVATE_KEY",
         )
-    }) {
-        println!("mint/wrap/unwrap: {:?}", evt.event_type);
+        .await?,
+    );
+    let sdk = Sdk::new(config::gnosis_mainnet(), Some(runner))?;
+    let me = address!("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+
+    if let Avatar::Human(human) = sdk.get_avatar(me).await? {
+        let submitted = human.personal_mint().await?;
+        println!("submitted {} tx(s)", submitted.len());
     }
 
     Ok(())

@@ -1,45 +1,28 @@
 # Find Groups and Memberships
 
-Read-only queries for groups and memberships.
+Read helpers for groups and memberships are available both through `circles-rpc`
+and the top-level `Sdk` paged-query helpers.
 
 ```rust
-use circles_rpc::{QueryMethods, RpcClient};
-use circles_types::{FilterPredicate, GroupMembershipRow, OrderBy, QueryParams};
-use reqwest::Url;
+use alloy_primitives::address;
+use circles_sdk::{Sdk, config};
+use circles_types::SortOrder;
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let client = RpcClient::http(Url::parse("https://rpc.aboutcircles.com/")?);
-    let queries = QueryMethods::new(client);
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let sdk = Sdk::new(config::gnosis_mainnet(), None)?;
+    let group = address!("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
 
-    let groups: Vec<circles_types::GroupRow> = queries
-        .circles_query(QueryParams {
-            namespace: "circles".into(),
-            table: "groups".into(),
-            columns: vec!["group".into(), "name".into(), "symbol".into()],
-            filter: vec![],
-            order: vec![OrderBy::asc("group".into())],
-            limit: Some(10),
-        })
-        .await?;
+    let mut members = sdk.group_members(group, 20, SortOrder::DESC);
+    if let Some(page) = members.next_page().await? {
+        println!("members: {}", page.items.len());
+    }
 
-    let memberships: Vec<GroupMembershipRow> = queries
-        .circles_query(QueryParams {
-            namespace: "circles".into(),
-            table: "groupMemberships".into(),
-            columns: vec!["group".into(), "member".into(), "timestamp".into()],
-            filter: vec![FilterPredicate::equals(
-                "member".into(),
-                "0x1234567890123456789012345678901234567890",
-            )
-            .into()],
-            order: vec![OrderBy::desc("timestamp".into())],
-            limit: Some(20),
-        })
-        .await?;
+    let mut holders = sdk.group_holders(group, 20);
+    if let Some(page) = holders.next_page().await? {
+        println!("holders: {}", page.items.len());
+    }
 
-    println!("groups: {}", groups.len());
-    println!("memberships: {}", memberships.len());
     Ok(())
 }
 ```

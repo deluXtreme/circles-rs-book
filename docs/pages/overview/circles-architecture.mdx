@@ -16,4 +16,11 @@ description: An overview of Circles v2 components.
 - **Vaults**: Hold personal CRC collateral for group currencies; deployed per group by Standard Treasury and used during redemption.
 - **Standard Treasury**: Manages mint/redeem flows and routes collateral to the correct vault based on Hub data; verifies redemption data before releasing/burning collateral.
 
-Rust crates map onto these components for read-only usage today (`circles-rpc` for RPC/query/events, `circles-pathfinder`, `circles-types` for types/events/query DSL). Runner support will enable write flows later.
+Rust crates map onto these components as follows:
+
+- `circles-rpc` for RPC/query/events/group/invitation/history access
+- `circles-pathfinder` for trust-graph routing and flow matrices
+- `circles-transfers` for ordered transaction assembly
+- `circles-sdk` for typed avatars, registration, invitations/referrals, and
+  optional runner-backed execution
+- `circles-types` for shared protocol/query/event/config types

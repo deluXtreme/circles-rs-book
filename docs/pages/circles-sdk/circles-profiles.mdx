@@ -1,6 +1,8 @@
 # Setting Circles Profiles (Rust)
 
-Profiles are read-only until runner support is added. You can fetch profiles via `circles_query` or helper tables.
+Profile reads work without a runner. Profile writes are also available now
+through the typed avatar wrappers, which pin metadata through the profile
+service and then update the on-chain metadata digest.
 
 ## Fetch profiles by avatar
 
@@ -75,4 +77,9 @@ async fn main() -> anyhow::Result<()> {
 }
 ```
 
-> Updating profiles is runner-dependent and will be added once write support is available.
+Write-related helpers now available:
+
+- `HumanAvatar::update_profile` / `update_profile_metadata`
+- `OrganisationAvatar::update_profile` / `update_profile_metadata`
+- `BaseGroupAvatar::update_profile` / `update_profile_metadata`
+- `register_short_name(...)` on all three avatar wrappers

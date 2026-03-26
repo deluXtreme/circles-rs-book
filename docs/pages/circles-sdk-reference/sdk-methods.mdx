@@ -1,16 +1,33 @@
 # SDK Methods (Rust)
 
-Method namespaces available via `circles-rpc` (all read-only today):
+Rust exposes two layers: the high-level `circles-sdk` facade and the lower-level
+`circles-rpc` method namespaces.
 
-- `QueryMethods`: `circles_query`, `paged_query` (tables: profiles, groups, groupMemberships, trustRelations, tokenBalances, etc.).
-- `BalanceMethods`: `get_total_balance` (v1/v2, raw or time-circles).
-- `EventsMethods`: `circles_events` (HTTP), `subscribe_parsed_events` / `subscribe_circles_events` (WS feature).
-- `PathfinderMethods`: RPC pathfinding endpoints (alternate to local `circles-pathfinder` crate).
-- `AvatarMethods`, `GroupMethods`, `TokenMethods`, `TokenInfoMethods`, `TrustMethods`, `InvitationMethods`, `NetworkMethods`, `SearchMethods`, `TablesMethods`, `HealthMethods` (stubs aligned with TS; many are wrappers over `circles_query`/RPC endpoints).
+## High-level `circles-sdk`
 
-For transfers/writes, the runner layer will mirror TS methods once implemented.
+- `Sdk`: `avatar_info`, `get_avatar`, `create_profile`, `get_profile`,
+  `register_human`, `register_organisation`, `register_group`, `group_members`,
+  `group_collateral`, `group_holders`, and the optional `referrals()` client.
+- `HumanAvatar`: balances, trust, history, profile writes, personal minting,
+  path-based transfers, direct transfers, replenish, invitation/referral
+  helpers, and group-token mint/redeem helpers.
+- `OrganisationAvatar`: trust, profile writes, path/direct transfer,
+  replenish/max-replenish, and group-token mint/redeem helpers.
+- `BaseGroupAvatar`: trust/member admin, owner/service/fee/membership-condition
+  writes, path/direct transfer, replenish, and profile writes.
+- Runners: `EoaContractRunner`, `SafeContractRunner`, and `SafeExecutionBuilder`.
 
-Example: token info lookup (read-only)
+## Lower-level `circles-rpc`
+
+- `QueryMethods`: `circles_query`, `paged_query`
+- `BalanceMethods`: `get_total_balance`
+- `EventsMethods`: HTTP fetch plus websocket subscriptions
+- `PathfinderMethods`: RPC pathfinding endpoints
+- `AvatarMethods`, `GroupMethods`, `TokenMethods`, `TokenInfoMethods`,
+  `TrustMethods`, `InvitationMethods`, `TransactionMethods`, `SearchMethods`,
+  `TablesMethods`, `NetworkMethods`, `HealthMethods`
+
+Example: token info lookup
 
 ```rust
 use circles_rpc::{RpcClient, TokenInfoMethods};
@@ -26,3 +43,7 @@ async fn main() -> anyhow::Result<()> {
     Ok(())
 }
 ```
+
+The remaining parity gap is no longer “writes are missing.” It is mostly
+browser-hosted Safe execution plus some convenience-surface and service/auth
+polish.

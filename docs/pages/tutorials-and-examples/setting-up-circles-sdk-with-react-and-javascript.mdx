@@ -2,10 +2,10 @@
 
 The TS docs show a React/JS setup. For Rust, favor backend/CLI or service workflows:
 
-1) Add crates (`circles-types`, `circles-rpc`, `circles-pathfinder`, `circles-profiles`, `tokio`, `reqwest`).
-2) Initialize an `RpcClient` with your endpoint.
-3) Run a query (profiles/trust/balances) and print results.
-4) Run `prepare_flow_for_contract` to get transfer params (hold for runner later).
+1. Add `circles-sdk` and Tokio.
+2. Initialize `Sdk` with `config::gnosis_mainnet()`.
+3. Run reads with `Sdk::new(config, None)`.
+4. Attach `EoaContractRunner` or `SafeContractRunner` when you need execution.
 
 Minimal CLI example:
 
@@ -61,4 +61,6 @@ async fn main() -> anyhow::Result<()> {
 }
 ```
 
-> UI integrations: expose these read-only endpoints from a Rust backend (REST/gRPC/etc.). Writes will be added once the runner is ready.
+> UI integrations: expose the Rust SDK from a backend, CLI, or service layer.
+> For browser wallets specifically, keep the current boundary in mind: core Rust
+> stops at native runners plus `SafeExecutionBuilder`.
