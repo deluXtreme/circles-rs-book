@@ -2,12 +2,16 @@ import { HomePage } from 'vocs/components'
 
 <HomePage.Root>
   <HomePage.Logo />
-  <HomePage.Tagline>Circles Protocol Docs for Rust</HomePage.Tagline>
+  <HomePage.Tagline>Circles Rust SDK Docs</HomePage.Tagline>
   <HomePage.Description>
-    Rust implementation of the Circles protocol SDK and supporting crates. Currently read-only (no runner writes yet); pathfinding, profiles, queries, and event decoding are ready.
+    Typed Rust SDK for Circles on Gnosis Chain. Read flows work without a runner;
+    write flows use `ContractRunner` with built-in EOA and single-owner Safe
+    backends, and `SafeExecutionBuilder` prepares canonical Safe payloads for
+    external signing.
   </HomePage.Description>
   <HomePage.Buttons>
-    <HomePage.Button href="/overview" variant="accent">Start with the overview</HomePage.Button>
+    <HomePage.Button href="/getting-started" variant="accent">Get started</HomePage.Button>
+    <HomePage.Button href="/circles-sdk">SDK guide</HomePage.Button>
     <HomePage.Button href="https://github.com/deluXtreme/circles-rs">circles-rs on GitHub</HomePage.Button>
   </HomePage.Buttons>
 </HomePage.Root>

@@ -1,11 +1,20 @@
 # Circles Rust SDK
 
-This section mirrors the TypeScript SDK guides with Rust equivalents. The SDK is read-only today; write flows will be text-only placeholders until the runner is available.
+This section mirrors the TypeScript SDK guides with Rust-specific examples and
+the current `circles-sdk` execution model.
 
-Planned subsections:
-- Stack overview and crate roles
-- Quickstart with `circles-types` + `circles-pathfinder`
-- Profiles and querying helpers
-- Event decoding
-- Pathfinding and flow matrices for contract calls (read-only prep)
-- Placeholders for write flows (invites, minting, transfers, wrapping)
+What the Rust SDK already covers:
+
+- read flows with `Sdk::new(config, None)`
+- typed avatar wrappers discovered at runtime via `Sdk::get_avatar`
+- path-based transfers, direct transfers, and replenish planning
+- native runner-backed execution through `EoaContractRunner` and
+  `SafeContractRunner`
+- invitation/referral helpers and current registration flows
+- group-token mint/redeem planning plus group-member / holder queries
+
+Current boundary:
+
+- browser-provider Safe signing/submission is not built into core Rust yet
+- some TS convenience naming still differs even where the capability exists
+- the referrals backend still has follow-up service/auth polish outstanding

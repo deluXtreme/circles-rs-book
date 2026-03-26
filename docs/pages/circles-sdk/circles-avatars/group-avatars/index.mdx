@@ -1,10 +1,18 @@
 # Group Avatars
 
-Group avatars/currencies aggregate collateral from trusted tokens and mint group tokens. Today you can query group info, memberships, and balances; group mint/redeem is runner-dependent.
+Group avatars/currencies aggregate collateral from trusted tokens and mint group
+tokens. The Rust SDK now supports both the read side and the main operational
+group flows.
 
-Read-only:
-- Query `groups`, `groupMemberships`, and token balances for a group.
-- Pathfinding to/from group tokens (flows prep only).
+Available today:
 
-Runner-required (deferred):
-- Group creation, invites, group token mint/redeem, trust config updates.
+- query groups, memberships, holders, and treasury collateral
+- register new groups through `Sdk::register_group`
+- plan or execute group-token mint/redeem from human or organisation avatars
+- manage group trust and membership conditions through `BaseGroupAvatar`
+- transfer or replenish using a group avatar as the sender
+
+Current boundary:
+
+- dedicated “invite UI” helpers are still thinner than the TS app/docs language
+- browser-hosted Safe execution is still outside core Rust

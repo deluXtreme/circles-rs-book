@@ -1,82 +1,88 @@
 # Quickstart Guide for Circles SDK (Rust)
 
-The Rust SDK is currently **read-only**. You can query data, run pathfinding, and decode events, but write flows (invites, minting, transfers, wrapping) are runner-dependent and will be added later.
+The recommended entrypoint is `circles-sdk`. Start with `Sdk::new(config, None)`
+for read flows, then attach a runner when you want on-chain execution.
 
 ## Install crates
 
-Add the core crates to your `Cargo.toml`:
+Add the SDK and a Tokio runtime to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-circles-types = "0.3"
-circles-pathfinder = "0.4"
-circles-rpc = "0.1"
-circles-profiles = "0.1"
-alloy-primitives = "0.7"
-tokio = { version = "1", features = ["full"] }
-reqwest = "0.12" # for RpcClient::http URL parsing
+circles-sdk = "0.1.1"
+alloy-primitives = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
-## Minimal pathfinding example
-
-Uses `circles-pathfinder` to prepare a flow matrix for contract calls (read-only preparation; sending the transaction will come once runner support exists).
+## Minimal read example
 
 ```rust
-use circles_pathfinder::{prepare_flow_for_contract, FindPathParams};
-use alloy_primitives::{Address, U256};
+use alloy_primitives::address;
+use circles_sdk::{Avatar, Sdk, config};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let params = FindPathParams {
-        from: "0x1234567890123456789012345678901234567890".parse()?,
-        to: "0x0987654321098765432109876543210987654321".parse()?,
-        target_flow: U256::from(1_000_000_000_000_000_000u64), // 1 token
-        use_wrapped_balances: Some(true),
-        from_tokens: None,
-        to_tokens: None,
-        exclude_from_tokens: None,
-        exclude_to_tokens: None,
-    };
+    let sdk = Sdk::new(config::gnosis_mainnet(), None)?;
+    let avatar = address!("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
 
-    let flow_matrix = prepare_flow_for_contract(
-        "https://rpc.aboutcircles.com/",
-        params,
-    )
-    .await?;
+    let info = sdk.avatar_info(avatar).await?;
+    println!("avatar type: {:?}", info.avatar_type);
 
-    println!(
-        "Flow matrix ready with {} vertices",
-        flow_matrix.flow_vertices.len()
-    );
-
-    // Send on-chain once runner integration is available:
-    // let (vertices, edges, streams, coordinates) = flow_matrix.into_contract_params();
-    // runner.transfer_flow(vertices, edges, streams, coordinates).await?;
+    if let Avatar::Human(human) = sdk.get_avatar(avatar).await? {
+        let balances = human.balances(false, true).await?;
+        println!("balance rows: {}", balances.len());
+    }
 
     Ok(())
 }
 ```
 
-## Fetching balances (read-only placeholder)
+## Adding a runner for writes
 
-Balance queries use `circles-rpc` + `circles-types`.
+Attach a runner when you want to execute prepared transactions instead of only
+planning them.
 
 ```rust
-use circles_rpc::{BalanceMethods, RpcClient};
-use circles_types::Address;
-use reqwest::Url;
+use std::sync::Arc;
+
+use alloy_primitives::{U256, address};
+use circles_sdk::{Avatar, EoaContractRunner, Sdk, config};
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let client = RpcClient::http(Url::parse("https://rpc.aboutcircles.com/")?);
-    let balances = BalanceMethods::new(client);
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let runner = Arc::new(
+        EoaContractRunner::connect(
+            "https://rpc.aboutcircles.com/",
+            "0xYOUR_PRIVATE_KEY",
+        )
+        .await?,
+    );
 
-    let avatar: Address = "0x1234567890123456789012345678901234567890".parse()?;
-    let total = balances
-        .get_total_balance(avatar, /* as_time_circles */ false, /* use_v2 */ true)
-        .await?;
+    let sdk = Sdk::new(config::gnosis_mainnet(), Some(runner))?;
+    let from = address!("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    let to = address!("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
 
-    println!("Total balance: {total:?}");
+    if let Avatar::Human(human) = sdk.get_avatar(from).await? {
+        let prepared = human
+            .plan_direct_transfer(
+                to,
+                U256::from(1_000_000_000_000_000_000u128),
+                None,
+                None,
+            )
+            .await?;
+
+        println!("prepared {} tx(s)", prepared.len());
+        // Swap to `direct_transfer(...)` when you want to submit immediately.
+    }
+
     Ok(())
 }
 ```
+
+## Runner options
+
+- `EoaContractRunner`: native direct execution from a private key
+- `SafeContractRunner`: existing single-owner Safe execution
+- `SafeExecutionBuilder`: prepares canonical Safe payload/hash for a browser or
+  another external signing host

@@ -1,39 +1,35 @@
 # Transfer Personal Circles Tokens to Different Avatar
 
-Transfers are write operations. Rust runner is not available yet; code samples will be added once writes are supported.
+Human avatars now support both path-based and direct transfer helpers.
 
-Read-only Rust actions today:
-- Prepare flows via pathfinding (`prepare_flow_for_contract`) for the intended transfer.
-- Inspect balances and trust relations along the path.
-- Decode transfer-related events.
+Use:
 
-Write flow (future):
-- Use runner to submit the flow (vertices/edges/streams/coordinates) to the contracts.
+- `plan_transfer` / `transfer` when pathfinding is needed
+- `plan_direct_transfer` / `direct_transfer` when you already know the token
+- `plan_replenish` / `replenish` when the goal is to top up a specific token
 
-Example: prepare a flow for a transfer (read-only)
+Example: plan a path-based transfer without submitting it yet
 
 ```rust
-use circles_pathfinder::{prepare_flow_for_contract, FindPathParams};
-use alloy_primitives::U256;
+use alloy_primitives::{U256, address};
+use circles_sdk::{Avatar, Sdk, config};
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let params = FindPathParams {
-        from: "0x1234567890123456789012345678901234567890".parse()?,
-        to: "0x0987654321098765432109876543210987654321".parse()?,
-        target_flow: U256::from(1_000_000_000_000_000_000u64),
-        use_wrapped_balances: Some(true),
-        from_tokens: None,
-        to_tokens: None,
-        exclude_from_tokens: None,
-        exclude_to_tokens: None,
-    };
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let sdk = Sdk::new(config::gnosis_mainnet(), None)?;
+    let from = address!("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    let to = address!("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
 
-    let flow = prepare_flow_for_contract("https://rpc.aboutcircles.com/", params).await?;
-    let (vertices, edges, streams, coordinates) = flow.into_contract_params();
-    println!("vertices: {}, edges: {}", vertices.len(), edges.len());
+    if let Avatar::Human(human) = sdk.get_avatar(from).await? {
+        let prepared = human
+            .plan_transfer(to, U256::from(1_000_000_000_000_000_000u128), None)
+            .await?;
+        println!("prepared {} tx(s)", prepared.len());
+    }
 
-    // Submit via runner once available.
     Ok(())
 }
 ```
+
+Attach a runner and swap to `transfer(...)` when you want the SDK to submit the
+prepared transactions for you.

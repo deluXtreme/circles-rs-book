@@ -1,39 +1,34 @@
 # Mint Group Tokens
 
-Group minting is a write flow. Rust runner not available yet; code samples will be added once writes are supported.
+Group-token mint and redeem helpers are available today from human and
+organisation avatars.
 
-Flow (future):
-- Deposit trusted collateral (personal/group tokens) via `groupMint`.
-- Receive newly minted group tokens; collateral stays in the group’s vault.
-- Redeem later via `groupRedeem`.
+Relevant methods:
 
-Read-only today:
-- Query group token balances and events.
+- `plan_group_token_mint` / `mint_group_token`
+- `plan_group_token_redeem` / `redeem_group_token`
+- `max_group_token_mintable`
+- `Sdk::group_collateral` and `Sdk::group_holders` for inspection
 
-Example: observe group token balances
+Example: plan a group-token mint
 
 ```rust
-use circles_rpc::{QueryMethods, RpcClient};
-use circles_types::{FilterPredicate, OrderBy, QueryParams, TokenBalanceRow};
-use reqwest::Url;
+use alloy_primitives::{U256, address};
+use circles_sdk::{Avatar, Sdk, config};
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let client = RpcClient::http(Url::parse("https://rpc.aboutcircles.com/")?);
-    let queries = QueryMethods::new(client);
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let sdk = Sdk::new(config::gnosis_mainnet(), None)?;
+    let member = address!("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    let group = address!("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
 
-    let rows: Vec<TokenBalanceRow> = queries
-        .circles_query(QueryParams {
-            namespace: "circles".into(),
-            table: "tokenBalances".into(),
-            columns: vec!["owner".into(), "token".into(), "balance".into()],
-            filter: vec![FilterPredicate::equals("owner".into(), "0xGroupAddressHere").into()],
-            order: vec![OrderBy::desc("balance".into())],
-            limit: Some(50),
-        })
-        .await?;
+    if let Avatar::Human(human) = sdk.get_avatar(member).await? {
+        let prepared = human
+            .plan_group_token_mint(group, U256::from(1_000_000_000_000_000_000u128))
+            .await?;
+        println!("prepared {} tx(s)", prepared.len());
+    }
 
-    println!("token balances: {}", rows.len());
     Ok(())
 }
 ```

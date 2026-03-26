@@ -1,12 +1,19 @@
 # The Circles Stack
 
-Rust crate view of the Circles stack (read-only today):
+Rust crate view of the Circles stack:
 
-- **circles-types**: Complete protocol types (avatars, trust, tokens, events, query DSL).
-- **circles-pathfinder**: Computes flow matrices and contract params for trust-based transfers.
-- **circles-rpc**: JSON-RPC client with query, balance, events, groups, trust helpers.
-- **circles-profiles**: Profile fetch helpers (backed by profile service / IPFS).
-- **utils/abis**: Supporting crates for contract ABI access and helpers.
+- **circles-sdk**: high-level orchestrator with typed avatars, registration,
+  invitations/referrals, transfer planning, and optional runner-backed execution.
+- **circles-types**: protocol types (avatars, trust, tokens, events, query DSL,
+  config, pathfinding, and shared results).
+- **circles-pathfinder**: computes flow matrices and contract params for
+  trust-based transfers.
+- **circles-rpc**: JSON-RPC client with query, balance, events, groups, trust,
+  invitation, and history helpers.
+- **circles-transfers**: ordered transaction assembly for path, replenish, and
+  group-token redeem flows.
+- **circles-profiles**: profile fetch/pin helpers (backed by the profile service / IPFS).
+- **utils/abis**: supporting crates for contract ABI access and numeric helpers.
 
 Contracts (Gnosis Chain):
 - Hub V2 (ERC-1155), Name Registry, Migration, Base Mint Policy, Vaults, Standard Treasury.
@@ -15,8 +22,15 @@ Contracts (Gnosis Chain):
 Pathfinder/Indexing:
 - Nethermind plugin indexes events and exposes RPC; pathfinder consumes the trust graph to route flows.
 
-Use cases (read-only today):
-- Query profiles, balances, trust relations, groups, events.
-- Prepare flows for transfers (contract params ready; sending awaits runner).
+Use cases already covered:
 
-Runner-based writes (invites, minting, transfers, wrapping) will be added once the Rust runner is available.
+- Query profiles, balances, trust relations, groups, invitations, and events.
+- Prepare or execute path-based transfers, direct transfers, and replenish flows.
+- Register humans, organisations, and groups with a runner.
+- Manage trust, personal minting, profile metadata, and group-token mint/redeem.
+- Prepare canonical Safe payloads for external signing through `SafeExecutionBuilder`.
+
+Still in progress:
+
+- browser-provider Safe signing/submission from a host environment
+- remaining TypeScript convenience-surface polish

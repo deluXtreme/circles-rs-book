@@ -1,39 +1,54 @@
 # Inviting and Accepting Human Avatars
 
-Invites/acceptances are write operations. Rust runner is not available yet; code samples will be added once writes are supported. For now, process recap:
+The Rust SDK now covers both sides of the current invite flow, but the API is
+split across the inviter avatar and the top-level registration helpers.
 
-- An existing avatar invites a new human avatar (address) to join.
-- The invitee accepts the invitation to finalize onboarding.
-- Trust edges can then be established to enable token flow.
+Current split:
 
-Read-only Rust actions you can perform today:
-- Check invite-related events for an address.
-- Query trust relations after acceptance.
+- inviter side:
+  - `HumanAvatar::plan_invite`
+  - `HumanAvatar::invite`
+  - query helpers such as `available_invitations`, `accepted_invitees`,
+    `pending_invitees`, `proxy_inviters`, `find_invite_path`, and
+    `find_farm_invite_path`
+- invitee / registration side:
+  - `Sdk::register_human(inviter, profile)`
 
-Example: check invite/registration events (HTTP)
+`register_human` pins the profile, redeems a pending invitation if one exists in
+the invitation escrow, and then submits `registerHuman`.
+
+Example: register a human avatar with an inviter
 
 ```rust
-use circles_rpc::{EventsMethods, RpcClient};
-use reqwest::Url;
+use std::sync::Arc;
+
+use alloy_primitives::address;
+use circles_sdk::{EoaContractRunner, Sdk, config};
+use circles_types::Profile;
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let client = RpcClient::http(Url::parse("https://rpc.aboutcircles.com/")?);
-    let events = EventsMethods::new(client);
-
-    let parsed = events
-        .circles_events(None, /* from_block */ 0, /* to_block */ None, None)
-        .await?;
-
-    for evt in parsed.iter().filter(|e| {
-        matches!(
-            e.event_type,
-            circles_types::CirclesEventType::CrcV2RegisterHuman
-                | circles_types::CirclesEventType::CrcV2Invite
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let runner = Arc::new(
+        EoaContractRunner::connect(
+            "https://rpc.aboutcircles.com/",
+            "0xYOUR_PRIVATE_KEY",
         )
-    }) {
-        println!("invite/registration: {:?}", evt.event_type);
-    }
+        .await?,
+    );
+    let sdk = Sdk::new(config::gnosis_mainnet(), Some(runner))?;
+    let inviter = address!("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    let profile = Profile {
+        name: "Alice".into(),
+        description: Some("New Circles member".into()),
+        preview_image_url: None,
+        image_url: None,
+        location: Some("Berlin".into()),
+        geo_location: None,
+        extensions: None,
+    };
+
+    let registered = sdk.register_human(inviter, &profile).await?;
+    println!("submitted {} tx(s)", registered.txs.len());
 
     Ok(())
 }

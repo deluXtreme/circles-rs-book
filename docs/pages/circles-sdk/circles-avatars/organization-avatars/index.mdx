@@ -1,6 +1,15 @@
 # Organization Avatars
 
-Organization avatars don’t mint; their balances are subject to demurrage. Use them to hold group/personal tokens and participate in trust networks. In Rust you can query org balances, trust edges, memberships, and events; writes are runner-dependent.
+Organisation avatars do not mint personal CRC, but they can hold balances,
+participate in trust networks, and take part in group-token flows. In Rust they
+are represented by `OrganisationAvatar`.
 
-Runner-required (deferred):
-- Org creation, trust updates, invites, transfers, wrapping/unwrapping.
+Available today:
+
+- query balances, trust, memberships, profile data, and history
+- `trust_add` / `trust_remove`
+- `plan_transfer` / `transfer` and `plan_direct_transfer` / `direct_transfer`
+- `plan_replenish` / `replenish` and `max_replenishable`
+- `plan_group_token_mint` / `mint_group_token`
+- `plan_group_token_redeem` / `redeem_group_token`
+- top-level registration through `Sdk::register_organisation`

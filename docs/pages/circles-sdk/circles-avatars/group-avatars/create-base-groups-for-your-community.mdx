@@ -1,45 +1,58 @@
 # Create Base Groups for Your Community
 
-Group creation is a write flow; Rust runner not available yet. Steps (for future runner integration):
-- Choose group metadata (name/symbol) and policy.
-- Register the group with Hub/Name Registry.
-- Configure trusted collateral types for minting.
+Group creation is exposed through `Sdk::register_group(...)`.
 
-Read-only today:
-- Query existing groups and memberships.
-- Inspect group-related events.
+The SDK will:
 
-Example: list groups
+- pin the supplied profile through the profile service
+- call the base-group factory
+- return submitted transactions and, when possible, the predicted group avatar
+
+Example: create a base group
 
 ```rust
-use circles_rpc::{QueryMethods, RpcClient};
-use circles_types::{OrderBy, QueryParams};
-use reqwest::Url;
+use std::sync::Arc;
 
-#[derive(Debug, Clone, serde::Deserialize)]
-struct GroupRowLite {
-    group: String,
-    name: Option<String>,
-    symbol: Option<String>,
-}
+use alloy_primitives::address;
+use circles_sdk::{EoaContractRunner, Sdk, config};
+use circles_types::Profile;
 
 #[tokio::main]
-async fn main() -> anyhow::Result<()> {
-    let client = RpcClient::http(Url::parse("https://rpc.aboutcircles.com/")?);
-    let queries = QueryMethods::new(client);
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let runner = Arc::new(
+        EoaContractRunner::connect(
+            "https://rpc.aboutcircles.com/",
+            "0xYOUR_PRIVATE_KEY",
+        )
+        .await?;
+    );
+    let sdk = Sdk::new(config::gnosis_mainnet(), Some(runner))?;
+    let owner = address!("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+    let service = address!("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+    let fee_collection = address!("cccccccccccccccccccccccccccccccccccccccc");
+    let profile = Profile {
+        name: "Neighborhood Group".into(),
+        description: Some("Local trading circle".into()),
+        preview_image_url: None,
+        image_url: None,
+        location: None,
+        geo_location: None,
+        extensions: None,
+    };
 
-    let rows: Vec<GroupRowLite> = queries
-        .circles_query(QueryParams {
-            namespace: "circles".into(),
-            table: "groups".into(),
-            columns: vec!["group".into(), "name".into(), "symbol".into()],
-            filter: vec![],
-            order: vec![OrderBy::asc("group".into())],
-            limit: Some(25),
-        })
+    let registered = sdk
+        .register_group(
+            owner,
+            service,
+            fee_collection,
+            &[],
+            "Neighborhood",
+            "NBR",
+            &profile,
+        )
         .await?;
 
-    println!("groups: {}", rows.len());
+    println!("submitted {} tx(s)", registered.txs.len());
     Ok(())
 }
 ```
